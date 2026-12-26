@@ -1,8 +1,7 @@
 // Package alias provides unprefixed names for shuf command flags.
-// This allows users to import and use shorter names:
 //
-//	import "github.com/gloo-foo/cmd-shuf/alias"
-//	shuf.Shuf(alias.Count(3), alias.Seed(42))
+//	import shuf "github.com/gloo-foo/cmd-shuf/alias"
+//	shuf.Shuf(shuf.Count(3), shuf.Seed(42))
 package alias
 
 import (
@@ -11,17 +10,20 @@ import (
 	command "github.com/gloo-foo/cmd-shuf"
 )
 
-// Shuf is the command constructor; it forwards to command.Shuf.
-func Shuf(opts ...any) gloo.Command[[]byte, []byte] { return command.Shuf(opts...) }
+// Option is one setting of [Shuf].
+type Option = command.Option
 
-// Count sets the maximum number of output lines (-n flag).
+// Shuf outputs lines in a random order; see the command package for the flags.
+func Shuf(options ...Option) gloo.Command[[]byte, []byte] { return command.Shuf(options...) }
+
+// Count is the maximum number of output lines (-n flag).
 type Count = command.ShufCount
 
-// Seed sets the random seed for deterministic output (--seed flag).
+// Seed selects one fixed random order (--seed flag).
 type Seed = command.ShufSeed
 
-// Range generates integers from lo to hi (inclusive), shuffled (-i flag).
-func Range(lo, hi command.ShufBound) command.ShufRangeSpec { return command.ShufRange(lo, hi) }
+// Range shuffles the integers from low through high (-i flag).
+func Range(low, high command.ShufBound) Option { return command.ShufRange(low, high) }
 
-// Echo treats the given arguments as input lines to shuffle (-e flag).
-func Echo(args ...command.ShufLine) command.ShufEchoArgs { return command.ShufEcho(args...) }
+// Echo shuffles the given lines (-e flag).
+func Echo(lines ...command.ShufLine) Option { return command.ShufEcho(lines...) }

@@ -23,12 +23,12 @@ func assertLines(t *testing.T, got, want []string) {
 }
 
 func TestAlias_ShufPermutesInput(t *testing.T) {
-	// Shuf re-exports the constructor; seed 42 over a..e is [c b e d a].
+	// Shuf re-exports the constructor; seed 42 over a..e is [e a c d b].
 	lines, err := testable.TestLines(shuf.Shuf(shuf.Seed(42)), "a\nb\nc\nd\ne\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertLines(t, lines, []string{"c", "b", "e", "d", "a"})
+	assertLines(t, lines, []string{"e", "a", "c", "d", "b"})
 }
 
 func TestAlias_SeedIsDeterministic(t *testing.T) {
@@ -45,21 +45,21 @@ func TestAlias_SeedIsDeterministic(t *testing.T) {
 }
 
 func TestAlias_CountCapsOutput(t *testing.T) {
-	// Count must bind to ShufCount (-n): the first 3 of [c b e d a].
+	// Count must bind to ShufCount (-n): the first 3 of [e a c d b].
 	lines, err := testable.TestLines(shuf.Shuf(shuf.Count(3), shuf.Seed(42)), "a\nb\nc\nd\ne\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertLines(t, lines, []string{"c", "b", "e"})
+	assertLines(t, lines, []string{"e", "a", "c"})
 }
 
 func TestAlias_RangeShufflesIntegers(t *testing.T) {
-	// Range must bind to ShufRange (-i): seed 42 over 1..5 is [3 2 5 4 1].
+	// Range must bind to ShufRange (-i): seed 42 over 1..5 is [5 1 3 4 2].
 	lines, err := testable.TestLines(shuf.Shuf(shuf.Range(1, 5), shuf.Seed(42)), "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertLines(t, lines, []string{"3", "2", "5", "4", "1"})
+	assertLines(t, lines, []string{"5", "1", "3", "4", "2"})
 }
 
 func TestAlias_EchoShufflesArgs(t *testing.T) {
@@ -68,5 +68,5 @@ func TestAlias_EchoShufflesArgs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertLines(t, lines, []string{"alpha", "gamma", "beta"})
+	assertLines(t, lines, []string{"gamma", "alpha", "beta"})
 }

@@ -1,55 +1,83 @@
 package command
 
-// ShufCount sets the maximum number of output lines (-n flag).
+import (
+	"math/bits"
+	"math/rand/v2"
+	"slices"
+	"strconv"
+
+	gloo "github.com/gloo-foo/framework"
+)
+
+// Option is one setting of [Shuf]. The options are [ShufCount], [ShufSeed],
+// [ShufRange] and [ShufEcho].
+type Option = gloo.Option[Settings]
+
+// ShufCount is the maximum number of output lines (-n). Default: all lines.
 type ShufCount int
 
-// ShufSeed sets the random seed for deterministic output (--seed flag).
+// ShufSeed selects one fixed random order (--seed).
 type ShufSeed int64
 
-// ShufBound is an inclusive endpoint of the -i integer range.
+// ShufBound is one end of a [ShufRange].
 type ShufBound int
 
-// ShufRangeSpec is the -i option value: shuffle the integers of an inclusive
-// range instead of stdin. Build it with ShufRange.
-type ShufRangeSpec struct{ lo, hi int }
-
-// ShufRange generates integers from lo to hi (inclusive), shuffled (-i flag).
-func ShufRange(lo, hi ShufBound) ShufRangeSpec { return ShufRangeSpec{lo: int(lo), hi: int(hi)} }
-
-// ShufLine is one input line supplied as a command argument (-e flag).
+// ShufLine is one line of [ShufEcho].
 type ShufLine string
 
-// ShufEchoArgs is the -e option value: the argument lines to shuffle instead of
-// stdin. Build it with ShufEcho.
-type ShufEchoArgs struct{ args []ShufLine }
+// ShufRange shuffles the integers from low through high, and not the input (-i).
+func ShufRange(low, high ShufBound) Option { return integers{low: low, high: high} }
 
-// ShufEcho treats the given arguments as input lines to shuffle (-e flag).
-func ShufEcho(args ...ShufLine) ShufEchoArgs { return ShufEchoArgs{args: args} }
+// ShufEcho shuffles the given lines, and not the input (-e).
+func ShufEcho(lines ...ShufLine) Option { return echo(slices.Clone(lines)) }
 
-// flags holds the parsed shuf options. source defaults to defaultShuffler and is
-// overridden only by injection in tests.
-type flags struct {
-	inputRange *ShufRangeSpec
-	echo       *ShufEchoArgs
-	source     shufflerFor
-	seed       seedSpec
-	count      ShufCount
+// Settings is what the options of one [Shuf] call select.
+type Settings struct {
+	own    lines
+	random func() random
+	count  ShufCount
 }
 
-// with folds one option value into the flags, returning the updated copy.
-// Values of unrecognized types are ignored.
-func (f flags) with(o any) flags {
-	switch v := o.(type) {
-	case ShufCount:
-		f.count = v
-	case ShufSeed:
-		f.seed = seedSpec{value: int64(v), isSet: true}
-	case ShufRangeSpec:
-		f.inputRange = &v
-	case ShufEchoArgs:
-		f.echo = &v
-	case srcOption:
-		f.source = v.factory
+// lines are the lines that an option gives in place of the input.
+type lines interface {
+	// size returns the number of lines. It is negative for a wrong range.
+	size() int
+	// line returns the line at index i.
+	line(i int) []byte
+}
+
+// integers is the option of a [ShufRange].
+type integers struct{ low, high ShufBound }
+
+func (v integers) size() int         { return int(v.high) - int(v.low) + 1 }
+func (v integers) line(i int) []byte { return strconv.AppendInt(nil, int64(v.low)+int64(i), 10) }
+
+// echo is the option of a [ShufEcho].
+type echo []ShufLine
+
+func (v echo) size() int         { return len(v) }
+func (v echo) line(i int) []byte { return []byte(v[i]) }
+
+// random returns a random integer from 0 through n-1, as [rand.IntN] does.
+type random func(n int) int
+
+// Configure sets the maximum number of output lines.
+func (v ShufCount) Configure(s Settings) Settings { s.count = v; return s }
+
+// Configure starts each run with the same seed.
+func (v ShufSeed) Configure(s Settings) Settings {
+	s.random = func() random {
+		source := rand.NewPCG(uint64(v), 0)
+		return func(n int) int {
+			high, _ := bits.Mul64(source.Uint64(), uint64(n))
+			return int(high)
+		}
 	}
-	return f
+	return s
 }
+
+// Configure replaces the input with integers.
+func (v integers) Configure(s Settings) Settings { s.own = v; return s }
+
+// Configure replaces the input with lines.
+func (v echo) Configure(s Settings) Settings { s.own = v; return s }

@@ -16,6 +16,6 @@ func ExampleShuf_basic() {
 	)
 	fmt.Print(output)
 	// Output:
-	// 3
-	// 2
+	// 5
+	// 1
 }
