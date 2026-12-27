@@ -44,6 +44,7 @@ func TestShuf(t *testing.T) {
 		{name: "F2 a negative count", options: []command.Option{command.ShufCount(-1)}, wantErr: command.ErrCount},
 		{name: "F3 a range", options: []command.Option{command.ShufRange(-1, 1)}, input: []string{"x"}, of: []string{"-1", "0", "1"}, size: 3},
 		{name: "F3 a range with a count", options: []command.Option{command.ShufRange(1, 9), command.ShufCount(4)}, of: digits(), size: 4},
+		{name: "F3 a range of two digits", options: []command.Option{command.ShufRange(9, 11)}, of: []string{"9", "10", "11"}, size: 3},
 		{name: "F3 an empty range", options: []command.Option{command.ShufRange(3, 2)}, input: []string{"x"}},
 		{name: "F3 a wrong range", options: []command.Option{command.ShufRange(3, 1)}, wantErr: command.ErrRange},
 		{name: "F4 arguments", options: []command.Option{command.ShufEcho("a", "b")}, input: []string{"x"}, of: []string{"a", "b"}, size: 2},
